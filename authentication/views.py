@@ -72,24 +72,47 @@ class RegisterView(generics.CreateAPIView):
         )
 
 
+from rest_framework_simplejwt.exceptions import TokenError
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        # Blacklist refresh token (client must send refresh token)
         refresh_token = request.data.get("refresh")
+
         if not refresh_token:
             return Response(
                 {"detail": "Refresh token is required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
         try:
             token = RefreshToken(refresh_token)
-            # Blacklist token
             token.blacklist()
-            return Response(status=status.HTTP_205_RESET_CONTENT)
-        except Exception:
-            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+            # Optional: Log logout for security auditing
+            logger.info(f"User {request.user.id} logged out successfully")
+
+            return Response(
+                {"detail": "Successfully logged out."},
+                status=status.HTTP_205_RESET_CONTENT,
+            )
+        except TokenError as e:
+            logger.warning(f"Invalid refresh token during logout: {str(e)}")
+            return Response(
+                {"detail": "Invalid or expired refresh token."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Exception as e:
+            logger.error(f"Unexpected logout error: {str(e)}")
+            return Response(
+                {"detail": "Internal server error during logout."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 class VerifyEmailView(APIView):

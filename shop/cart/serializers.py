@@ -6,11 +6,25 @@ from shop.products.serializers import ProductListSerializer
 class CartItemSerializer(serializers.ModelSerializer):
     product = ProductListSerializer(read_only=True)
     product_id = serializers.IntegerField(write_only=True)
-    subtotal = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    weight_id = serializers.IntegerField(
+        write_only=True, required=False, allow_null=True
+    )
 
     class Meta:
         model = CartItem
-        fields = ["id", "product", "product_id", "quantity", "subtotal", "created_at"]
+        fields = [
+            "id",
+            "product",
+            "product_id",
+            "weight_id",
+            "quantity",
+            "subtotal",
+            "weight_label",
+            "weight_value",
+            "weight_price",
+            "weight_discount_price",
+            "created_at",
+        ]
 
 
 class CartSerializer(serializers.ModelSerializer):

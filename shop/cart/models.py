@@ -38,8 +38,32 @@ class CartItem(models.Model):
     @property
     def subtotal(self):
         if self.weight:
-            return self.weight.price * self.quantity
+            price = (
+                self.weight.discount_price
+                if self.weight.discount_price
+                else self.weight.price
+            )
+            return price * self.quantity
         return self.product.final_price * self.quantity
+
+    @property
+    def weight_discount_price(self):
+        """
+        Expose discount price (if available) for serializer.
+        """
+        return self.weight.discount_price if self.weight else None
+
+    @property
+    def weight_label(self):
+        return self.weight.label if self.weight else None
+
+    @property
+    def weight_value(self):
+        return self.weight.value if self.weight else None
+
+    @property
+    def weight_price(self):
+        return self.weight.price if self.weight else None
 
     def __str__(self):
         weight_info = f" ({self.weight.label})" if self.weight else ""

@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from .models import Cart, CartItem
 from .serializers import CartSerializer, CartItemSerializer
-from shop.products.models import Product
+from shop.products.models import Product, Weight
 
 
 class CartView(generics.RetrieveAPIView):
@@ -19,9 +19,11 @@ class CartView(generics.RetrieveAPIView):
 
 
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def add_to_cart(request):
     cart, created = Cart.objects.get_or_create(user=request.user)
     product_id = request.data.get("product_id")
+    weight_id = request.data.get("weight_id")  # 👈 Get weight_id from request
     quantity = request.data.get("quantity", 1)
 
     try:
@@ -36,9 +38,25 @@ def add_to_cart(request):
             {"error": "Insufficient Stock"}, status=status.HTTP_400_BAD_REQUEST
         )
 
+    # Handle weight validation if weight_id is provided
+    weight = None
+    if weight_id:
+        try:
+            weight = Weight.objects.get(id=weight_id, product=product)
+        except Weight.DoesNotExist:
+            return Response(
+                {"error": "Invalid weight option for this product"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    # 👈 KEY FIX: Include weight in the get_or_create lookup
     cart_item, created = CartItem.objects.get_or_create(
-        cart=cart, product=product, defaults={"quantity": quantity}
+        cart=cart,
+        product=product,
+        weight=weight,  # 👈 This is the critical addition!
+        defaults={"quantity": quantity},
     )
+
     if not created:
         # update existing items
         new_quantity = cart_item.quantity + quantity
